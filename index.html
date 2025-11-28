@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Flash Cards JS</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #f3f4f6;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 420px;
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 20px 22px 24px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+    }
+
+    .app-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .title {
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .counter {
+      font-size: 12px;
+      color: #6b7280;
+    }
+
+    .progress-container {
+      margin: 8px 0 16px;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 8px;
+      background: #e5e7eb;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: #3b82f6;
+      transition: width 0.25s ease;
+    }
+
+    .progress-text {
+      margin-top: 4px;
+      font-size: 11px;
+      text-align: right;
+      color: #6b7280;
+    }
+
+    .card {
+      border-radius: 14px;
+      border: 1px solid #e5e7eb;
+      background: #f9fafb;
+      padding: 24px 18px;
+      min-height: 120px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: 16px;
+      font-weight: 600;
+      color: #111827;
+    }
+
+    .answer {
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .controls {
+      margin-top: 18px;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    button {
+      flex: 1;
+      padding: 10px 12px;
+      border-radius: 999px;
+      border: none;
+      font-size: 13px;
+      cursor: pointer;
+      transition: background 0.2s ease, transform 0.1s ease, box-shadow 0.1s ease;
+    }
+
+    button:active {
+      transform: translateY(1px);
+      box-shadow: none;
+    }
+
+    .btn-secondary {
+      background: #e5e7eb;
+      color: #111827;
+    }
+
+    .btn-secondary:hover {
+      background: #d1d5db;
+    }
+
+    .btn-primary {
+      background: #3b82f6;
+      color: #ffffff;
+      box-shadow: 0 4px 10px rgba(59, 130, 246, 0.35);
+    }
+
+    .btn-primary:hover {
+      background: #2563eb;
+    }
+
+    /* Desactivar botón cuando no hay anterior/siguiente (opcional) */
+    button:disabled {
+      opacity: 0.4;
+      cursor: default;
+      box-shadow: none;
+    }
+
+    @media (max-width: 480px) {
+      .app {
+        margin: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="app-header">
+      <div class="title">Flash Cards</div>
+      <div class="counter" id="counter">1 de 1</div>
+    </div>
+
+    <div class="progress-container">
+      <div class="progress-bar">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+      <div class="progress-text" id="progressText">0%</div>
+    </div>
+
+    <div class="card">
+      <div id="cardText"></div>
+    </div>
+
+    <div class="controls">
+      <button id="prevBtn" class="btn-secondary">Previous</button>
+      <button id="toggleBtn" class="btn-primary">Show Answer</button>
+      <button id="nextBtn" class="btn-secondary">Next</button>
+    </div>
+  </div>
+
+  <script>
+    // Tarjetas predefinidas
+    const flashcards = [
+      {
+        question: "¿Cuál es la diferencia entre var, let y const?",
+        answer:
+          "var es de ámbito de función y puede redeclararse. let y const son de ámbito de bloque; let permite reasignación y const no. Los objetos const sí pueden modificar su contenido."
+      },
+      {
+        question: "¿Qué es un closure en JavaScript?",
+        answer:
+          "Un closure se produce cuando una función recuerda y puede acceder a su ámbito léxico aunque se ejecute fuera de él."
+      },
+      {
+        question: "¿Qué es el DOM?",
+        answer:
+          "El DOM (Document Object Model) es una representación en forma de árbol de un documento HTML que JavaScript puede manipular."
+      },
+      {
+        question: "¿Qué es hoisting?",
+        answer:
+          "Hoisting es el comportamiento por el cual declaraciones de funciones y variables se mueven lógicamente al inicio de su ámbito antes de ejecutar el código."
+      },
+      {
+        question: "¿Qué es JSON?",
+        answer:
+          "JSON (JavaScript Object Notation) es un formato de texto ligero para el intercambio de datos, basado en la sintaxis de objetos de JavaScript."
+      }
+    ];
+
+    const cardText = document.getElementById("cardText");
+    const counter = document.getElementById("counter");
+    const progressFill = document.getElementById("progressFill");
+    const progressText = document.getElementById("progressText");
+
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const toggleBtn = document.getElementById("toggleBtn");
+
+    let currentIndex = 0;
+    let showingAnswer = false;
+
+    function updateUI() {
+      const card = flashcards[currentIndex];
+
+      cardText.textContent = showingAnswer ? card.answer : card.question;
+      cardText.className = showingAnswer ? "answer" : "";
+
+      counter.textContent = `${currentIndex + 1} de ${flashcards.length}`;
+
+      const progress = Math.round(((currentIndex + 1) / flashcards.length) * 100);
+      progressFill.style.width = progress + "%";
+      progressText.textContent = progress + "%";
+
+      toggleBtn.textContent = showingAnswer ? "Hide Answer" : "Show Answer";
+
+      // Si quieres desactivar al llegar al inicio/fin, descomenta:
+      // prevBtn.disabled = currentIndex === 0;
+      // nextBtn.disabled = currentIndex === flashcards.length - 1;
+    }
+
+    function showNext() {
+      if (currentIndex < flashcards.length - 1) {
+        currentIndex++;
+      } else {
+        currentIndex = 0; // ciclo infinito
+      }
+      showingAnswer = false;
+      updateUI();
+    }
+
+    function showPrev() {
+      if (currentIndex > 0) {
+        currentIndex--;
+      } else {
+        currentIndex = flashcards.length - 1; // ciclo al final
+      }
+      showingAnswer = false;
+      updateUI();
+    }
+
+    prevBtn.addEventListener("click", showPrev);
+    nextBtn.addEventListener("click", showNext);
+    toggleBtn.addEventListener("click", () => {
+      showingAnswer = !showingAnswer;
+      updateUI();
+    });
+
+    // Inicializar
+    updateUI();
+  </script>
+</body>
+</html>
